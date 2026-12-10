@@ -1,3 +1,11 @@
-line: [ V ][ tag : 64 ][ data : 64 ]
+Part A
 
-[ tag : 64 - s - b ][ set index : s ][ line offset : b ]
+line: [ V ][ tag : 64 ][ data : 64 ]
+addr: [ tag : 64 - s - b ][ set index : s ][ line offset : b ]
+
+Part B
+
+Cache: 32x32
+M=32&&N=32: 考虑4个8x8块，分别操作，misses=290
+M=64&&N=64: 考虑64个8x8块，每个块对4个4x4分块以缓存友好方式转置，misses=1182
+M=61&&N=67 由于61与67均与64互质，因此很难专门为此优化算法，退一步、根据缓存的空间友好原则，选取16 x 16的块，直接转置每个块，获得misses=1989；经agent建议，发现选取17 x 17的块效果更好，misses=1947；
