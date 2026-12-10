@@ -60,6 +60,46 @@ static void access_cache(uint64_t addr)
 {
     (void)addr;
     (void)tick;
+    tick++;
+    uint64_t index = (s == 0) ? 0 : (addr >> b) & ((1 << s) - 1);
+    uint64_t tag = (s + b == 64) ? 0 : addr >> (s + b);
+    int has_cache = 0, empty = -1;
+    uint64_t lru = -1, lru_idx = -1;
+    line_t* base = cache + (size_t)index * E;
+    for (uint64_t i = 0; i < E; i++) {
+        line_t* line = base + i;
+        if (!line->valid) {
+            if (empty == -1) empty = i;
+            continue;
+        }
+        if (tag == line->tag) {
+            line->last_used = tick;
+            has_cache = 1;
+            hits++;
+            if (verbose) printf(" hit");
+            break;
+        }
+        if (lru == -1 || lru > line->last_used) {
+            lru = line->last_used;
+            lru_idx = i;
+        }
+    }
+    if (has_cache == 0) {
+        misses++;
+        if (verbose) printf(" miss");
+        if (empty != -1) {
+            line_t* line = base + empty;
+            line->valid = 1;
+            line->tag = tag;
+            line->last_used = tick;
+        } else {
+            evictions++;
+            line_t *line = base + lru_idx;
+            line->tag = tag;
+            line->last_used = tick;
+            if (verbose) printf(" eviction");
+        }
+    }
 }
 
 /* replay - run every data access in the trace through the cache */
